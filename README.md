@@ -49,6 +49,10 @@ batches to the bounded ingest queue; the Hub parses them and atomically writes
 ZSTD-compressed Parquet under
 `/data/telemetry/vm_id=<id>/date=<UTC-date>.parquet` (one file per day). SQLite stores metadata only.
 
+The `scada-gateway` container publishes those same raw register words and coils
+over Modbus TCP. SCADA reads the black box the way it reads a controller and
+applies its own scaling. Parsed tags stay inside the Hub.
+
 ## Migration status
 
 - [x] Phase 0: repository split and deployment skeleton

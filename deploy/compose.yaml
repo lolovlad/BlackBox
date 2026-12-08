@@ -47,6 +47,7 @@ services:
       BB_DISCOVERY_HOST_MNT: /host/mnt
       BB_DISCOVERY_HOST_MEDIA: /host/media
       BB_VIDEO_TOKEN: ${BB_VIDEO_TOKEN:-blackbox-video-token}
+      BB_SCADA_TOKEN: ${BB_SCADA_TOKEN:-blackbox-scada-token}
       BB_WORKER_IMAGE_GPIO: ${BB_WORKER_IMAGE_GPIO:-blackbox/worker-gpio:dev}
     ports:
       - "${BB_HUB_PORT:-8080}:8080"
@@ -161,6 +162,27 @@ services:
         target: /host/media
         bind:
           propagation: rslave
+    restart: unless-stopped
+
+  scada-gateway:
+    profiles: ["dev", "prod"]
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: scada-gateway
+    environment:
+      BB_HUB_URL: http://hub:8080
+      BB_SCADA_TOKEN: ${BB_SCADA_TOKEN:-blackbox-scada-token}
+      BB_SCADA_LISTEN: 0.0.0.0
+      BB_SCADA_LISTEN_PORT: "502"
+      BB_SCADA_POLL_SEC: ${BB_SCADA_POLL_SEC:-0.25}
+      BB_SCADA_STALE_SEC: ${BB_SCADA_STALE_SEC:-10}
+    ports:
+      - "${BB_SCADA_PORT:-502}:502"
+    depends_on:
+      hub:
+        condition: service_healthy
+    networks: [bb-control]
     restart: unless-stopped
 
   legacy-web:

@@ -292,6 +292,12 @@
     return Number.isFinite(parsed) ? parsed : fallback;
   }
 
+  function optionalUnit(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed >= 1 && parsed <= 247 ? parsed : null;
+  }
+
   function runtimeConfigFromForm(form) {
     const get = function (name) { return enabledField(form, name); };
     const protocol = (form.querySelector('[name="protocol"]:checked') || form.querySelector('[name="protocol"]'))?.value || form.dataset.vmProtocol || 'simulator';
@@ -309,6 +315,7 @@
         address_offset: numberOr(get('address_offset')?.value, 1),
         port: get('port')?.value || selectedOption(get('serial_resource_id'))?.dataset.path || '',
         slave_id: numberOr(get('slave_id')?.value, 1),
+        scada_unit_id: optionalUnit(get('scada_unit_id')?.value),
         baudrate: numberOr(get('baudrate')?.value, 9600),
         bytesize: numberOr(get('bytesize')?.value, 8),
         parity: get('parity')?.value || 'N',
@@ -325,6 +332,7 @@
         host: (get('host')?.value || '').trim(),
         tcp_port: numberOr(get('tcp_port')?.value, 502),
         unit_id: numberOr(get('unit_id')?.value, 1),
+        scada_unit_id: optionalUnit(get('scada_unit_id')?.value),
       });
     }
     if (protocol === 'can') {
@@ -1065,11 +1073,19 @@
         else if (vm.protocol === 'can') connection = config.can_interface || '';
         else if (vm.protocol === 'gpio') connection = config.gpio_chip || '';
         else connection = 'без физического прибора';
+        const modbus = vm.protocol === 'modbus_rtu' || vm.protocol === 'modbus_tcp';
+        let scadaUnit = null;
+        if (modbus) {
+          const override = config.scada_unit_id;
+          if (override !== null && override !== undefined && override !== '') scadaUnit = override;
+          else scadaUnit = vm.protocol === 'modbus_tcp' ? (config.unit_id || 1) : (config.slave_id || 1);
+        }
         return {
           name: vm.name || 'ВМ',
           protocol: protocols[vm.protocol] || vm.protocol || '',
           connection: connection,
           map: vm.map_version || '',
+          scadaUnit: scadaUnit,
         };
       },
       get selectedError() {

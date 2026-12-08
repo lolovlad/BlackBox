@@ -146,6 +146,7 @@
         </div>
       </div>
       <div class="bb-read-wrap" x-show="tab === 'read'">
+        <p class="bb-muted" x-show="selectedMeta.scadaUnit" x-cloak>SCADA читает сырые регистры этой машины по Modbus TCP чёрного ящика, unit <span class="bb-mono" x-text="selectedMeta.scadaUnit"></span>. Масштаб применяет сама SCADA.</p>
         <div class="bb-read-toolbar">
           <span class="bb-quality" :class="'is-' + (diagnosis.link || quality || 'unknown')" x-text="(diagnosis && diagnosis.title) || qualityLabel(quality)"></span>
           <span class="bb-muted" x-show="capturedAt" x-text="formatClock(capturedAt)"></span>

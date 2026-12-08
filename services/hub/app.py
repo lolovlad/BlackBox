@@ -66,6 +66,7 @@ from .security import (
 from .state import EventBus
 from .storage import ParquetStore, StorageUnavailable, purge_vm_directories
 from .telemetry import CHART_POINT_CAP, LIST_PAGE_SIZE, PAGE_SIZE, READ_ROW_CAP, chart_payload, collect_roots, column_defs, describe_sources, excel_csv_value, format_timestamp, page_table, parse_bound, query_measurements, query_window, rows_as_csv
+from .scada_image import ScadaImageStore
 from .vm_config import normalize_runtime_config
 
 logger = logging.getLogger("blackbox.hub")
@@ -792,6 +793,7 @@ def create_app(config: HubConfig | None = None, *, docker_client: Any = None) ->
         # for integrations that used the original default store.
         app.state.storage_stores = {}
         app.state.ingest_pending = {}
+        app.state.scada_image = ScadaImageStore()
         app.state.ingest_queue = asyncio.Queue(maxsize=max(1, cfg.queue_size))
         app.state.vm_alerts = {}
         stop_ingest = asyncio.Event()
@@ -877,6 +879,7 @@ def create_app(config: HubConfig | None = None, *, docker_client: Any = None) ->
                     repo.release_ingest_batch(str(batch.batch_id), str(batch.vm_id), batch.seq_start)
                     return {"error": ("vm_not_found", "VM not found", 404)}
                 runtime_config = normalize_runtime_config(vm.get("config", {}), protocol=vm.get("protocol"))
+                app.state.scada_image.observe(vm, document_payload, batch, runtime_config)
                 parsed = parse_batch(batch, MapDocument(**document_payload))
                 runtime_buffer = runtime_config.get("buffer", {})
                 runtime_storage = runtime_config.get("storage", {})
@@ -1772,6 +1775,9 @@ def create_app(config: HubConfig | None = None, *, docker_client: Any = None) ->
         repo.release_resource_leases(vm_id)
         repo.delete_vm(vm_id)
         bus.forget_vm(vm_id)
+        scada_image = getattr(app.state, "scada_image", None)
+        if scada_image is not None:
+            scada_image.drop(vm_id)
         repo.record_audit(int(account["id"]), "vm.delete", vm_id, {"deleted_paths": deleted_paths})
         return {"ok": True, "deleted_paths": deleted_paths}
 
@@ -2189,6 +2195,22 @@ def create_app(config: HubConfig | None = None, *, docker_client: Any = None) ->
             if isinstance(camera, dict):
                 items.append(camera)
         return items
+
+    def _scada_auth(request: Request) -> None:
+        expected = os.getenv("BB_SCADA_TOKEN", "")
+        supplied = request.headers.get("x-scada-token", "")
+        if not expected or not supplied or not secrets.compare_digest(supplied, expected):
+            raise HTTPException(401, detail={"code": "scada_unauthorized", "message": "Invalid SCADA token"})
+
+    @app.get("/api/v1/internal/scada/image")
+    async def scada_image(request: Request):
+        """Raw register image for the Modbus TCP proxy. Not parsed tags."""
+        _scada_auth(request)
+        live_ids = {str(vm["id"]) for vm in repo.list_vms()}
+        image = getattr(app.state, "scada_image", None)
+        if image is None:
+            return {"devices": [], "conflicts": []}
+        return image.snapshot(live_ids)
 
     def _video_auth(request: Request) -> None:
         expected = os.getenv("BB_VIDEO_TOKEN", "")

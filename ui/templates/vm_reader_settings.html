@@ -49,6 +49,9 @@
       {% call field('Slave ID', 'Адрес прибора на шине RS-485. Обычно 1.', 'bi-hash') %}
       <input name="slave_id" type="number" value="{{ reader.get('slave_id', 1) }}" min="1" max="247" required>
       {% endcall %}
+      {% call field('Unit ID для SCADA', 'Адрес этой машины на Modbus TCP чёрного ящика. Пусто — тот же Slave ID. Сырые регистры, без масштаба.', 'bi-diagram-3') %}
+      <input name="scada_unit_id" type="number" value="{{ reader.get('scada_unit_id') or '' }}" min="1" max="247" placeholder="как Slave ID">
+      {% endcall %}
       {% call field('Baudrate', 'Скорость порта. Должна совпадать с прибором. По умолчанию 9600.', 'bi-speedometer') %}
       <input name="baudrate" type="number" value="{{ reader.get('baudrate', 9600) }}" min="300" required>
       {% endcall %}
@@ -107,6 +110,9 @@
       {% endcall %}
       {% call field('Unit ID', 'Адрес устройства в TCP-сессии. Часто 1.', 'bi-hash') %}
       <input name="unit_id" type="number" value="{{ reader.get('unit_id', 1) }}" min="0" max="247">
+      {% endcall %}
+      {% call field('Unit ID для SCADA', 'Адрес этой машины на Modbus TCP чёрного ящика. Пусто — тот же Unit ID. Сырые регистры, без масштаба.', 'bi-diagram-3') %}
+      <input name="scada_unit_id" type="number" value="{{ reader.get('scada_unit_id') or '' }}" min="1" max="247" placeholder="как Unit ID">
       {% endcall %}
       {% call field('Опрос, секунд', 'Пауза между циклами чтения. По умолчанию 0.12 с.', 'bi-stopwatch') %}
       <input name="poll_interval_sec" type="number" value="{{ reader.get('poll_interval_sec', 0.12) }}" min="0.01" step="0.01">

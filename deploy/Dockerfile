@@ -77,6 +77,12 @@ RUN apt-get update \
 RUN uv pip install --python /app/.venv/bin/python "gpiod>=2.1,<3"
 ENTRYPOINT ["/app/.venv/bin/python", "-m", "workers.gpio.main"]
 
+FROM base AS scada-gateway
+COPY services/__init__.py ./services/__init__.py
+COPY services/scada_gateway ./services/scada_gateway
+EXPOSE 502
+ENTRYPOINT ["python", "-m", "services.scada_gateway.main"]
+
 FROM base AS video
 COPY --from=ffmpeg /usr/local/bin/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=ffmpeg /usr/local/bin/ffprobe /usr/local/bin/ffprobe

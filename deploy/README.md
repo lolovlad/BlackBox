@@ -1,10 +1,17 @@
 # Deployment
 
 `compose.yaml` is the vNext deployment entrypoint. The `dev` and `prod`
-profiles run the FastAPI Hub and the Docker socket-proxy. Worker containers are
-created dynamically by the Hub; the `build` profile builds the simulator,
-Modbus RTU and Modbus TCP worker images without starting them as static Compose
-services.
+profiles run the FastAPI Hub, the Docker socket-proxy and the SCADA gateway.
+Worker containers are created dynamically by the Hub; the `build` profile builds
+the simulator, Modbus RTU and Modbus TCP worker images without starting them as
+static Compose services.
+
+The SCADA gateway listens on host port `BB_SCADA_PORT` (default 502) and answers
+Modbus TCP reads with the raw register words and coils last read from each
+machine. It does not scale values. Point SCADA at the black-box address, the
+same function code and PDU address the machine uses, and the unit id shown on
+the VM (override with `scada_unit_id` when two machines share a slave id).
+Set `BB_SCADA_TOKEN` outside a lab. Writes are rejected.
 
 `legacy.env` exists only for the transition fallback profile. Override the Hub
 port with `BB_HUB_PORT`, and always set `BB_JWT_SECRET` plus bootstrap admin
